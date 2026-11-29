@@ -6,21 +6,19 @@ namespace CrashKonijn.Goap.Editor
 {
     public class EditorWindowValues
     {
-        public int Zoom { get; set; } = 100;
+        private const float MinZoom = 20f;
+        private const float MaxZoom = 100f;
+
+        // float, so small trackpad wheel deltas zoom smoothly instead of rounding to 0.
+        public float Zoom { get; set; } = 100;
         public VisualElement RootElement { get; set; }
         public DragDrawer DragDrawer { get; set; }
         public Object SelectedObject { get; set; }
         public bool ShowConfig { get; set; }
 
-        public void UpdateZoom(int zoom)
+        public void UpdateZoom(float zoom)
         {
-            if (zoom > 0)
-            {
-                this.Zoom = Math.Min(100, this.Zoom + zoom);
-                return;
-            }
-
-            this.Zoom = Math.Max(50, this.Zoom + zoom);
+            this.Zoom = Math.Clamp(this.Zoom + zoom, MinZoom, MaxZoom);
         }
 
         public delegate void UpdateEvent();

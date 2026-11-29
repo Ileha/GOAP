@@ -33,6 +33,16 @@ namespace CrashKonijn.Goap.Editor
             this.target.UnregisterCallback<PointerMoveEvent>(this.PointerMoveHandler);
             this.target.UnregisterCallback<PointerUpEvent>(this.PointerUpHandler);
             this.target.UnregisterCallback<PointerCaptureOutEvent>(this.PointerCaptureOutHandler);
+            this.target.UnregisterCallback<PointerLeaveEvent>(this.PointerLeveHandler);
+        }
+
+        public Vector2 Offset => this.offset + this.delta;
+
+        public void SetOffset(Vector2 value)
+        {
+            // Keep an active drag consistent: the drag delta is added on top of the offset.
+            this.offset = value - this.delta;
+            this.callback(value);
         }
 
         private void PointerDownHandler(PointerDownEvent evt)

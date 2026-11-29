@@ -188,42 +188,17 @@ namespace CrashKonijn.Goap.Editor
 
         private void UpdateClasses(EditorWindowValues values, INode graphNode, IMonoGoapActionProvider provider)
         {
-            this.Node.RemoveFromClassList("active");
-            this.Node.RemoveFromClassList("disabled");
-            this.Node.RemoveFromClassList("path");
-            this.Node.RemoveFromClassList("hide-effects");
+            var action = this.GraphNode.Action;
+            var isGoal = provider.CurrentPlan?.Goal == action;
+            var isActive = !isGoal && provider.Receiver?.ActionState.Action == action;
+            var isPath = !isGoal && !isActive && provider.CurrentPlan?.Plan != null && provider.CurrentPlan.Plan.Contains(action);
+            var isDisabled = !isGoal && !isActive && !isPath && graphNode.Action is IGoapAction goapAction && !goapAction.IsEnabled(provider.Receiver);
 
-            if (!values.ShowConfig)
-            {
-                this.Node.AddToClassList("hide-effects");
-            }
-
-            if (provider.CurrentPlan?.Goal == this.GraphNode.Action)
-            {
-                this.Node.AddToClassList("path");
-                return;
-            }
-
-            if (provider.Receiver?.ActionState.Action == this.GraphNode.Action)
-            {
-                this.Node.AddToClassList("active");
-                return;
-            }
-
-            if (provider.CurrentPlan?.Plan != null && provider.CurrentPlan.Plan.Contains(this.GraphNode.Action))
-            {
-                this.Node.AddToClassList("path");
-                return;
-            }
-
-            if (graphNode.Action is not IGoapAction action)
-                return;
-
-            if (!action.IsEnabled(provider.Receiver))
-            {
-                this.Node.AddToClassList("disabled");
-                return;
-            }
+            // EnableInClassList dirties the style only when the class really changes; remove + add did it every tick.
+            this.Node.EnableInClassList("hide-effects", !values.ShowConfig);
+            this.Node.EnableInClassList("path", isGoal || isPath);
+            this.Node.EnableInClassList("active", isActive);
+            this.Node.EnableInClassList("disabled", isDisabled);
         }
 
         public Label Target { get; set; }

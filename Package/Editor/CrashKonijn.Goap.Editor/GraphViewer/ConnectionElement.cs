@@ -40,6 +40,8 @@ namespace CrashKonijn.Goap.Editor
             this.Update();
 
             this.values.OnUpdate += this.Update;
+            // values outlive the graph, so a removed connection must stop listening.
+            this.RegisterCallback<DetachFromPanelEvent>(_ => this.values.OnUpdate -= this.Update);
 
             this.schedule.Execute(this.Update).Every(100);
         }

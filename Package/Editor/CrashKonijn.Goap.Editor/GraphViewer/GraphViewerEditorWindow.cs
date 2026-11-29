@@ -128,14 +128,16 @@ namespace CrashKonijn.Goap.Editor
             nodeRoot.AddToClassList("node-root");
             dragRoot.Add(nodeRoot);
 
-            nodeRoot.schedule.Execute(() =>
+            void ApplyZoom()
             {
 #if UNITY_6000_3_OR_NEWER
                 nodeRoot.style.scale = new Vector2(this.values.Zoom / 100f, this.values.Zoom / 100f);
 #else
                 nodeRoot.transform.scale = new Vector3(this.values.Zoom / 100f, this.values.Zoom / 100f, 1);
 #endif
-            }).Every(33);
+            }
+
+            nodeRoot.schedule.Execute(ApplyZoom).Every(33);
 
             this.values.DragDrawer = new DragDrawer(dragRoot, offset =>
             {
@@ -158,7 +160,22 @@ namespace CrashKonijn.Goap.Editor
 #endif
             });
 
-            dragRoot.RegisterCallback<WheelEvent>(evt => { this.values.UpdateZoom(2 * (int)-evt.delta.y); });
+            dragRoot.RegisterCallback<WheelEvent>(evt =>
+            {
+                var oldScale = this.values.Zoom / 100f;
+                this.values.UpdateZoom(-2f * evt.delta.y);
+                var newScale = this.values.Zoom / 100f;
+
+                if (Mathf.Approximately(oldScale, newScale))
+                    return;
+
+                // Keep the graph point under the cursor fixed; nodeRoot scales around its layout center.
+                var pivot = dragRoot.WorldToLocal(evt.mousePosition) - nodeRoot.layout.center;
+                var offset = this.values.DragDrawer.Offset;
+                this.values.DragDrawer.SetOffset(pivot - (pivot - offset) * (newScale / oldScale));
+                ApplyZoom(); // same frame as the translate, so the graph does not jump
+                evt.StopPropagation();
+            });
 
             foreach (var rootNode in graph.RootNodes)
             {
